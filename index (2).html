@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Зимний Battle Pass</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;padding:14px;background:radial-gradient(circle at top,#24558f,#0a1730 70%) fixed;min-height:100vh;color:#fff;font:15px system-ui,sans-serif;box-sizing:border-box}
+h1{margin:2px 0 12px;font-size:24px;text-align:center}
+.hero{display:flex;gap:14px;align-items:center;background:#ffffff17;border:1px solid #ffffff30;border-radius:20px;padding:14px}
+.ring{width:86px;height:86px;flex:none;border-radius:50%;display:grid;place-items:center}
+.ring span{width:68px;height:68px;border-radius:50%;background:#102a4e;display:grid;place-items:center;font-size:28px;font-weight:800}
+.hero small,.row small{display:block;opacity:.75}
+.tabs{display:flex;gap:8px;margin:14px 0}.tabs button{flex:1}
+.row{display:flex;align-items:center;gap:12px;background:#ffffff14;border:1px solid #ffffff1f;border-radius:16px;padding:11px 12px;margin:8px 0}
+.row>div{flex:1}.row i.ic{font-style:normal;font-size:26px}
+.big{border-color:#ffd45c;background:linear-gradient(90deg,#ffd45c33,#ffffff14)}.lock{opacity:.55}
+.bar{height:8px;background:#0007;border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#7fe3ff,#fff)}
+button{border:0;border-radius:11px;padding:10px 13px;font:700 14px system-ui,sans-serif;background:#ffd45c;color:#33240a}button:disabled{background:#ffffff26;color:#ffffffa0}
+.tabs button{background:#ffffff1f;color:#fff}.tabs button.on{background:#7fe3ff;color:#0a1730}
+#snow{position:fixed;inset:0;pointer-events:none;overflow:hidden}#snow b{position:absolute;top:-20px;opacity:.45;animation:f linear infinite}
+@keyframes f{to{transform:translateY(110vh)}}@media(prefers-reduced-motion:reduce){#snow{display:none}}
+</style></head><body>
+<div id="snow"></div>
+<h1>❄️ Зимний Battle Pass 🎄</h1>
+<div id="app">Откройте приложение через кнопку «🎄 Открыть Battle Pass» в боте.</div>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand()}
+for(let i=0;i<25;i++){const b=document.createElement('b');b.textContent='❄';b.style.cssText=`left:${Math.random()*100}%;animation-duration:${6+Math.random()*8}s;animation-delay:-${Math.random()*9}s`;snow.append(b)}
+let d=null;try{d=JSON.parse(new URLSearchParams(location.search).get('d'))}catch(e){}
+function send(o){if(tg&&tg.initData!==undefined)tg.sendData(JSON.stringify(o))}
+function btn(text,on,o){return `<button ${on?`data-a='${JSON.stringify(o)}'`:'disabled'}>${text}</button>`}
+function render(tab){
+const lvl=Math.min(30,Math.floor(d.xp/100)),pct=lvl>=30?100:d.xp%100;
+let h=`<div class="hero"><div class="ring" style="background:conic-gradient(#7fe3ff ${pct}%,#ffffff26 0)"><span>${lvl}</span></div><div><b>Уровень ${lvl} из 30</b><small>${d.xp} XP · ${lvl>=30?'всё пройдено':'до следующего '+(100-pct)+' XP'}</small><small>⏳ Осталось дней: ${d.days}</small></div></div>
+<div class="tabs"><button data-t="r" class="${tab=='r'?'on':''}">🎁 Награды</button><button data-t="q" class="${tab=='q'?'on':''}">📋 Задания</button></div>`;
+if(tab=='q'){for(const [id,name,have,need,xp,done] of d.q){const n=Math.min(have,need);
+h+=`<div class="row"><i class="ic">${done?'✅':'🎯'}</i><div>${name}<small>${n}/${need} · +${xp} XP</small><div class="bar"><i style="width:${n/need*100}%"></i></div></div>${btn(done?'Готово':'Забрать',!done&&n>=need,{q:id})}</div>`}
+h+='<small>Опыт также даётся за игры (+10), победы (+15) и приглашённых друзей (+100).</small>'}
+else{for(let l=1;l<=30;l++){const c=l==30?10000:l*100,f=l%5==0?5:0,got=d.got.includes(l);
+h+=`<div class="row ${f?'big':''} ${l>lvl?'lock':''}"><i class="ic">${l==30?'👑':f?'💎':'🪙'}</i><div><b>Уровень ${l}</b><small>${c} коинов${f?' и '+f+' гемов':''}</small></div>${btn(got?'✓':l>lvl?'🔒':'Забрать',!got&&l<=lvl,{l:l})}</div>`}}
+app.innerHTML=h}
+if(d){render('r');
+app.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t)render(b.dataset.t);else if(b.dataset.a){b.disabled=true;send(JSON.parse(b.dataset.a))}}}
+</script></body></html>
