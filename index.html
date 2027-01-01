@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Зимний Battle Pass</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;padding:14px;background:linear-gradient(#0d2343,#1b4a78);min-height:100vh;color:#fff;font:15px system-ui,sans-serif;box-sizing:border-box}
+h1{margin:4px 0;font-size:23px}h2{font-size:17px;margin:20px 0 8px}
+.bar{height:10px;background:#0006;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:#7fe3ff}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#ffffff1c;border-radius:12px;padding:10px 12px;margin:6px 0}
+.row small{display:block;opacity:.75}.row .bar{margin-top:6px}.row>div:first-child{flex:1}
+button{border:0;border-radius:9px;padding:9px 12px;font-weight:700;background:#ffd45c;color:#33240a}button:disabled{background:#fff3;color:#fff9}
+#snow{position:fixed;inset:0;pointer-events:none;overflow:hidden}#snow b{position:absolute;top:-20px;opacity:.5;animation:f linear infinite}
+@keyframes f{to{transform:translateY(110vh)}}@media(prefers-reduced-motion:reduce){#snow{display:none}}
+</style></head><body>
+<div id="snow"></div>
+<h1>❄️ Зимний Battle Pass</h1>
+<div id="app">Откройте приложение через кнопку «🎄 Открыть Battle Pass» в боте.</div>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand()}
+for(let i=0;i<25;i++){const b=document.createElement('b');b.textContent='❄';b.style.cssText=`left:${Math.random()*100}%;animation-duration:${6+Math.random()*8}s;animation-delay:-${Math.random()*9}s`;snow.append(b)}
+let d=null;try{d=JSON.parse(new URLSearchParams(location.search).get('d'))}catch(e){}
+function send(o){if(tg&&tg.initData!==undefined)tg.sendData(JSON.stringify(o))}
+function btn(text,on,o){return `<button ${on?`data-a='${JSON.stringify(o)}'`:'disabled'}>${text}</button>`}
+if(d){
+const lvl=Math.min(30,Math.floor(d.xp/100));
+let h=`<p>Уровень <b>${lvl}</b> из 30 · ${d.xp} XP · осталось дней: ${d.days}</p><div class="bar"><i style="width:${lvl>=30?100:d.xp%100}%"></i></div><h2>Задания</h2>`;
+for(const [id,name,have,need,xp,done] of d.q){const n=Math.min(have,need);
+h+=`<div class="row"><div>${name}<small>${n}/${need} · +${xp} XP</small><div class="bar"><i style="width:${n/need*100}%"></i></div></div>${btn(done?'Готово':'Забрать',!done&&n>=need,{q:id})}</div>`}
+h+='<h2>Награды</h2>';
+for(let l=1;l<=30;l++){const c=l==30?10000:l*100,f=l%5==0?5:0,got=d.got.includes(l);
+h+=`<div class="row"><div>Уровень ${l}<small>${c} тончиков${f?' и '+f+' фристов':''}</small></div>${btn(got?'Получено':'Забрать',!got&&l<=lvl,{l:l})}</div>`}
+app.innerHTML=h;
+app.onclick=e=>{const b=e.target.closest('button[data-a]');if(b){b.disabled=true;send(JSON.parse(b.dataset.a))}}}
+</script></body></html>
