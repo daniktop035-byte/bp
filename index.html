@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>GAMESS • Winter Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root{
+      --bg:#060b14;--panel:#0d1626;--panel2:#132036;--line:#223554;
+      --txt:#f2f7ff;--mut:#8fa5c7;--ice:#5cc8ff;--gold:#ffcb47;
+      --vip:#c084fc;--ok:#34d399;--bad:#fb7185;
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{
+      margin:0;padding:10px 10px 88px;color:var(--txt);
+      font:14px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+      background:
+        radial-gradient(900px 360px at 50% -80px, rgba(92,200,255,.22), transparent 65%),
+        radial-gradient(600px 320px at 90% 15%, rgba(192,132,252,.14), transparent 60%),
+        var(--bg);
+      min-height:100vh;
+    }
+    .hdr{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      background:linear-gradient(180deg,#111d33,#0b1322);
+      border:1px solid var(--line);border-radius:18px;padding:10px 12px;
+      box-shadow:0 10px 28px #0008;
+    }
+    .brand b{font-size:15px;letter-spacing:.3px;display:block}
+    .brand small{color:var(--mut);font-size:11px}
+    .pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+    .pill{background:#09101c;border:1px solid #263b5e;border-radius:12px;padding:5px 9px;font-size:12px;font-weight:800;white-space:nowrap}
+
+    .card{background:linear-gradient(180deg,var(--panel),#0a111d);border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:10px;box-shadow:0 8px 24px #0006}
+    .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+    .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+    .grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+    button,input{border:0;border-radius:12px;padding:10px 9px;font:700 13px system-ui,sans-serif;color:var(--txt);background:var(--panel2);cursor:pointer;min-width:0}
+    button.on{background:linear-gradient(180deg,#5cc8ff,#1e78e8);color:#051022;box-shadow:0 0 16px #38bdf844}
+    button.vip{background:linear-gradient(180deg,#d8b4fe,#9333ea);color:#fff}
+    button.go{width:100%;margin-top:10px;padding:13px;font-size:14px;font-weight:900;background:linear-gradient(180deg,#5cc8ff,#1d6fe0);box-shadow:0 4px #103b7a}
+    button:disabled{opacity:.45;cursor:default}
+    input{width:100%;margin-top:8px;background:#070c15;border:1px solid #24395a}
+    .grid5 button{aspect-ratio:1;font-size:21px;border:1px solid #283e61;background:linear-gradient(180deg,#16253d,#0e1829)}
+    .banner{margin-top:10px;padding:10px 12px;border-radius:13px;font-weight:700;font-size:13px;border:1px solid #2f6f58;background:#0e2e24;color:#c7f9e5}
+    .banner.bad{border-color:#8a2c44;background:#3a1420;color:#ffd0da}
+
+    /* Плавающая капсула-меню */
+    .dock{
+      position:fixed;left:10px;right:10px;bottom:10px;z-index:40;
+      display:flex;gap:4px;padding:6px;border-radius:22px;
+      background:rgba(8,14,26,.88);backdrop-filter:blur(12px);
+      border:1px solid #2b4369;box-shadow:0 12px 32px #000b;overflow-x:auto;
+    }
+    .dock button{flex:1 0 auto;border-radius:16px;padding:9px 10px;font-size:12px;background:transparent;color:var(--mut);white-space:nowrap}
+    .dock button.on{background:linear-gradient(180deg,#5cc8ff,#2275e6);color:#061224;font-weight:900}
+
+    /* Зимний Battle Pass (сверху VIP 15⭐, снизу Free) */
+    .bp-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+    .bp-bar{height:10px;border-radius:999px;background:#08101d;border:1px solid #24395a;overflow:hidden;margin-top:8px}
+    .bp-bar>i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#c084fc,#ffcb47)}
+    .bp-track{display:flex;gap:10px;overflow-x:auto;padding:8px 2px 6px;scroll-snap-type:x proximity}
+    .bp-col{flex:0 0 156px;scroll-snap-align:start;display:flex;flex-direction:column;gap:7px}
+    .bp-lvl{text-align:center;font-size:11px;font-weight:900;color:var(--ice);background:#0a1527;border:1px solid #284166;border-radius:999px;padding:3px 8px}
+    .bp-slot{
+      border-radius:14px;padding:9px;border:1px solid #293e5e;background:#0d1729;
+      min-height:104px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;
+    }
+    .bp-slot.prem{border-color:#a855f788;background:linear-gradient(180deg,#231538,#121226)}
+    .bp-slot.free{border-color:#38bdf855;background:linear-gradient(180deg,#0f2036,#0c1524)}
+    .bp-tag{font-size:10px;font-weight:800;letter-spacing:.4px;opacity:.85}
+    .bp-slot.prem .bp-tag{color:#e9d5ff}
+    .bp-slot.free .bp-tag{color:#7dd3fc}
+    .bp-slot b{font-size:12px;display:block}
+    .bp-slot button{padding:6px;font-size:11px;border-radius:9px;width:100%}
+
+    /* Кейсы */
+    .vp{position:relative;height:122px;border-radius:14px;overflow:hidden;background:#070c15;border:1px solid #273e61}
+    .vp::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff8;z-index:5;transform:translateX(-50%)}
+    .trk{display:flex;align-items:center;height:100%;will-change:transform}
+    .sl{flex:0 0 100px;height:100px;margin:0 5px;border-radius:12px;background:#132036;border:1px solid #2a4266;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px;text-align:center}
+    .sl.win{border-color:var(--gold);box-shadow:0 0 20px #ffcb4766;transform:scale(1.04)}
+    .drop-item{background:#0c1525;border:1px solid #223554;border-radius:12px;padding:8px;display:flex;gap:8px;align-items:center}
+
+    /* Колесо */
+    .wh{position:relative;width:min(100%,270px);margin:10px auto;text-align:center}
+    .wh i{position:absolute;left:0;right:0;top:-10px;z-index:2;font-style:normal;font-size:22px}
+    #wheel{aspect-ratio:1;border-radius:50%;border:3px solid #38bdf866}
+
+    canvas{width:100%;border-radius:14px;background:#070c15;display:block}
+    .hist{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1b2a42;font-size:12px}
+    .hist:last-child{border-bottom:0}
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div class="brand">
+      <b>❄️ GAMESS WINTER</b>
+      <small id="sub">Мини-апп • Батл Пасс и Игры</small>
+    </div>
+    <div class="pills">
+      <div class="pill">🪙 <span id="bC">5 000</span></div>
+      <div class="pill">💎 <span id="bG">120</span></div>
+      <div class="pill">⚡ <span id="bE">0 XP</span></div>
+    </div>
+  </div>
+
+  <div id="view"></div>
+
+  <div class="dock" id="dock"></div>
+
+  <script>
+    const tg = window.Telegram && Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const VIP_PRICE_STARS = 15;
+    let state = {
+      c: 5000, g: 120, xp: 0, vip: false,
+      claimedFree: [], claimedPrem: [],
+      wheelTs: 0,
+      dailyClaimed: false,
+      hist: [],
+      prof: { name: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || 'Игрок', id: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || 10001, games: 0 }
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('gamess_winter_v1') || 'null');
+      if (saved) state = { ...state, ...saved, prof: { ...state.prof, ...(saved.prof || {}) } };
+    } catch (e) {}
+    function save() { try { localStorage.setItem('gamess_winter_v1', JSON.stringify(state)); } catch (e) {} }
+    function sendBot() {}  // sendData закрывает мини-апп, поэтому не используется
+    async function api(action) {
+      const res = await fetch('api', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ init: tg.initData, action }) });
+      if (!res.ok) throw new Error(res.status);
+      return res.json();
+    }
+    async function syncVip() { try { state.vip = (await api('state')).vip; save(); const btn = document.getElementById('buyVip'); if (state.vip && btn) btn.outerHTML = '<span class="pill">👑 VIP АКТИВЕН</span>'; } catch (e) {} }
+    async function buyVip() {
+      try { const j = await api('invoice'); tg.openInvoice(j.link, s => { if (s === 'paid') { addHist('Активирован VIP Battle Pass'); setTimeout(() => syncVip().then(() => location.reload()), 1500); } }); }
+      catch (e) { tg.showAlert('Нет связи с ботом, откройте мини-апп из /start'); }
+    }
+    setTimeout(syncVip, 0);
+
+    const BP_LEVELS = [
+      { lvl: 1, need: 0,    free: { id:'f1', title:'Кейс бесплатный', kind:'case_free', icon:'📦' }, prem: { id:'p1', title:'Кейс mCoin', kind:'case_mcoin', icon:'🧰' } },
+      { lvl: 2, need: 100,  free: { id:'f2', title:'500 mCoin', kind:'c', val:500, icon:'🪙' }, prem: { id:'p2', title:'Кейс MPOINT', kind:'case_mpoint', icon:'💠' } },
+      { lvl: 3, need: 250,  free: { id:'f3', title:'25 MPOINT', kind:'g', val:25, icon:'💎' }, prem: { id:'p3', title:'2 500 mCoin', kind:'c', val:2500, icon:'💰' } },
+      { lvl: 4, need: 450,  free: { id:'f4', title:'Кейс бесплатный', kind:'case_free', icon:'📦' }, prem: { id:'p4', title:'120 MPOINT', kind:'g', val:120, icon:'👑' } },
+      { lvl: 5, need: 700,  free: { id:'f5', title:'Кейс mCoin', kind:'case_mcoin', icon:'🧰' }, prem: { id:'p5', title:'Кейс MPOINT + 3к', kind:'bundle', c:3000, g:80, icon:'❄️' } },
+    ];
+
+    const CASES = {
+      free:   { title:'Бесплатный', priceC:0,    priceG:0,  items:[{n:'100 mCoin',e:'🪙',p:55,c:100},{n:'250 mCoin',e:'💰',p:28,c:250},{n:'10 MPOINT',e:'💎',p:14,g:10},{n:'Winter NFT',e:'❄️',p:3,c:1200}] },
+      mcoin:  { title:'mCoin Кейс', priceC:600,  priceG:0,  items:[{n:'300 mCoin',e:'🪙',p:40,c:300},{n:'900 mCoin',e:'💰',p:32,c:900},{n:'40 MPOINT',e:'💎',p:18,g:40},{n:'Snow Jackpot',e:'🧊',p:10,c:3200}] },
+      mpoint: { title:'MPOINT Кейс',priceC:0,    priceG:40, items:[{n:'25 MPOINT',e:'💎',p:42,g:25},{n:'85 MPOINT',e:'💠',p:30,g:85},{n:'2 000 mCoin',e:'💰',p:20,c:2000},{n:'Frost Crown',e:'👑',p:8,g:260}] },
+    };
+
+    const WHEEL = [
+      { l:'200 m¢', p:35, c:200 }, { l:'500 m¢', p:25, c:500 }, { l:'20 💎', p:18, g:20 },
+      { l:'150 XP', p:12, xp:150 }, { l:'1 500 m¢', p:7, c:1500 }, { l:'100 💎', p:3, g:100 }
+    ];
+
+    let tab = 'bp', curCase = 'free', caseBusy = false, banner = '';
+    let bet = 100, minesCount = 3, minesField = [], minesSafe = [], minesActive = false, minesMult = 1;
+    let crashAuto = 2.0, crashPoint = null, crashRun = false;
+    let pickDepth = 0, pickMult = 0;
+
+    const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+    function addHist(txt) { state.hist.unshift({ t: new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}), txt }); state.hist = state.hist.slice(0,12); }
+    function grantReward(it) {
+      if (it.kind === 'c' || it.c) state.c += (it.val || it.c);
+      if (it.kind === 'g' || it.g) state.g += (it.val || it.g);
+      if (it.xp) state.xp += it.xp;
+      if (it.kind === 'bundle') { state.c += it.c || 0; state.g += it.g || 0; }
+      if (it.kind === 'case_free') { tab = 'cases'; curCase = 'free'; }
+      if (it.kind === 'case_mcoin') { tab = 'cases'; curCase = 'mcoin'; }
+      if (it.kind === 'case_mpoint') { tab = 'cases'; curCase = 'mpoint'; }
+    }
+
+    function renderHdr() {
+      document.getElementById('bC').textContent = state.c.toLocaleString('ru-RU');
+      document.getElementById('bG').textContent = state.g.toLocaleString('ru-RU');
+      document.getElementById('bE').textContent = state.xp + ' XP';
+    }
+
+    function renderDock() {
+      const items = [
+        ['bp','❄️ Батл Пасс'],['cases','📦 Кейсы'],['pick','⛏ Кирка'],
+        ['mines','💣 Мины'],['crash','🚀 Краш'],['wheel','🎡 24ч'],
+        ['frost','🎁 Мороз-бонус'],['prof','👤 Профиль']
+      ];
+      document.getElementById('dock').innerHTML = items.map(([k,l]) => `<button class="${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
+    }
+
+    function bpView() {
+      const maxNeed = BP_LEVELS[BP_LEVELS.length-1].need;
+      const pct = Math.min(100, Math.round(state.xp / maxNeed * 100));
+      return `
+        <div class="card">
+          <div class="bp-head">
+            <div><b>❄️ Зимний Battle Pass</b><small style="color:var(--mut);display:block">Сверху — Премиум (${VIP_PRICE_STARS} ⭐), снизу — Бесплатно</small></div>
+            ${state.vip
+              ? '<span class="pill" style="border-color:#c084fc;color:#e9d5ff">👑 VIP АКТИВЕН</span>'
+              : `<button class="vip" id="buyVip">Купить VIP • ${VIP_PRICE_STARS} ⭐</button>`}
+          </div>
+          <div class="bp-bar"><i style="width:${pct}%"></i></div>
+          <div class="row" style="margin-top:8px">
+            <button id="addXp">+100 XP (тест/миссия)</button>
+            <small style="text-align:right;color:var(--mut)">Прогресс: ${pct}%</small>
+          </div>
+          <div class="bp-track">
+            ${BP_LEVELS.map(row => {
+              const unlocked = state.xp >= row.need;
+              const pDone = state.claimedPrem.includes(row.prem.id);
+              const fDone = state.claimedFree.includes(row.free.id);
+              return `
+                <div class="bp-col">
+                  <div class="bp-lvl">УР. ${row.lvl} • ${row.need} XP</div>
+                  <div class="bp-slot prem">
+                    <div class="bp-tag">👑 ПРЕМИУМ • ${VIP_PRICE_STARS}⭐</div>
+                    <b>${row.prem.icon} ${esc(row.prem.title)}</b>
+                    <button class="vip" data-bp="prem" data-id="${row.prem.id}" data-lvl="${row.lvl}" ${(!unlocked || !state.vip || pDone)?'disabled':''}>
+                      ${pDone?'Забрано':!state.vip?'Нужен VIP':!unlocked?'Мало XP':'Забрать'}
+                    </button>
+                  </div>
+                  <div class="bp-slot free">
+                    <div class="bp-tag">❄️ БЕСПЛАТНО</div>
+                    <b>${row.free.icon} ${esc(row.free.title)}</b>
+                    <button data-bp="free" data-id="${row.free.id}" data-lvl="${row.lvl}" ${(!unlocked || fDone)?'disabled':''}>
+                      ${fDone?'Забрано':!unlocked?'Мало XP':'Забрать'}
+                    </button>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+
+    function casesView() {
+      const c = CASES[curCase];
+      return `
+        <div class="card">
+          <div class="row">
+            ${Object.entries(CASES).map(([k,v]) => `<button class="${curCase===k?'on':''}" data-case="${k}">${v.title}</button>`).join('')}
+          </div>
+          <div class="vp" style="margin-top:10px"><div class="trk" id="caseTrack"></div></div>
+          <div class="row" style="margin-top:10px">
+            <button class="go" style="margin:0" id="spinCase" ${caseBusy?'disabled':''}>
+              ${c.priceC ? `Открыть за ${c.priceC} mCoin` : c.priceG ? `Открыть за ${c.priceG} MPOINT` : 'Открыть бесплатно'}
+            </button>
+          </div>
+          ${banner ? `<div class="banner">${esc(banner)}</div>` : ''}
+        </div>
+        <div class="card">
+          <b>Призы и шансы кейса</b>
+          <div class="grid2" style="margin-top:8px">
+            ${c.items.map(x => `<div class="drop-item"><span style="font-size:22px">${x.e}</span><div><b style="font-size:12px;display:block">${x.n}</b><small style="color:var(--mut)">Шанс: ${x.p}%</small></div></div>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    function buildCaseTrack() {
+      const tr = document.getElementById('caseTrack'); if (!tr) return;
+      const items = CASES[curCase].items;
+      const arr = Array.from({length:24}, (_,i) => items[i % items.length]);
+      tr.style.transition = 'none';
+      tr.style.transform = 'translate3d(0,0,0)';
+      tr.innerHTML = arr.map(x => `<div class="sl"><div style="font-size:26px">${x.e}</div><div style="font-size:11px;font-weight:700">${x.n}</div><div style="font-size:10px;color:var(--mut)">${x.p}%</div></div>`).join('');
+    }
+
+    function pickView() {
+      return `
+        <div class="card">
+          <b>⛏ Зимняя Кирка</b>
+          <small style="color:var(--mut);display:block">Удар по ледяной породе приносит XP для Battle Pass и mCoin.</small>
+          <canvas id="pickCv" width="600" height="220" style="margin-top:8px"></canvas>
+          <div class="row" style="margin-top:8px">
+            <div class="pill">Глубина: ${pickDepth}м</div>
+            <div class="pill">Множитель: ${pickMult.toFixed(2)}×</div>
+          </div>
+          <input id="betInp" type="number" min="10" value="${bet}" placeholder="Ставка mCoin">
+          <button class="go" id="hitPick">Ударить киркой (${bet} m¢)</button>
+          ${banner ? `<div class="banner">${esc(banner)}</div>` : ''}
+        </div>`;
+    }
+
+    function minesView() {
+      return `
+        <div class="card">
+          <b>💣 Мины</b>
+          <div class="row" style="margin-top:8px">
+            ${[1,3,5,10].map(n => `<button class="${minesCount===n?'on':''}" data-mcount="${n}">${n} мин</button>`).join('')}
+          </div>
+          <input id="betInp" type="number" min="10" value="${bet}" placeholder="Ставка mCoin">
+          <div class="grid5">
+            ${Array.from({length:25}, (_,i) => {
+              const opened = minesSafe.includes(i);
+              const boom = !minesActive && minesField.includes(i);
+              const txt = boom ? '💥' : opened ? '💎' : '❄️';
+              return `<button data-cell="${i}" ${(!minesActive || opened)?'disabled':''}>${txt}</button>`;
+            }).join('')}
+          </div>
+          <div class="row">
+            <button class="go" style="margin:0" id="startMines">${minesActive?'Перезапустить':'Старт ('+bet+' m¢)'}</button>
+            <button class="go" style="margin:0;background:linear-gradient(180deg,#34d399,#059669)" id="cashMines" ${(!minesActive||!minesSafe.length)?'disabled':''}>Забрать ${Math.floor(bet*minesMult)}</button>
+          </div>
+          ${banner ? `<div class="banner">${esc(banner)}</div>` : ''}
+        </div>`;
+    }
+
+    function crashView() {
+      return `
+        <div class="card">
+          <b>🚀 Краш</b>
+          <div class="row" style="margin-top:8px">
+            ${[1.5,2,3,5].map(x => `<button class="${crashAuto===x?'on':''}" data-auto="${x}">${x}×</button>`).join('')}
+          </div>
+          <input id="betInp" type="number" min="10" value="${bet}" placeholder="Ставка mCoin">
+          <canvas id="crashCv" width="600" height="220" style="margin-top:10px"></canvas>
+          <button class="go" id="runCrash" ${crashRun?'disabled':''}>${crashRun?'Ракета летит…':'Запустить ракету'}</button>
+          ${banner ? `<div class="banner ${crashPoint===0?'bad':''}">${esc(banner)}</div>` : ''}
+        </div>`;
+    }
+
+    function wheelView() {
+      const left = Math.max(0, state.wheelTs + 86400000 - Date.now());
+      const h = String(Math.floor(left/3600000)).padStart(2,'0');
+      const m = String(Math.floor(left%3600000/60000)).padStart(2,'0');
+      const s = String(Math.floor(left%60000/1000)).padStart(2,'0');
+      const deg = 360 / WHEEL.length;
+      const bg = WHEEL.map((w,i) => `hsl(${i*58+180} 75% 45%) ${i*deg}deg ${(i+1)*deg}deg`).join(',');
+      return `
+        <div class="card" style="text-align:center">
+          <b>🎡 Колесо удачи (раз в 24ч)</b>
+          <div class="wh"><i>▼</i><div id="wheel" style="background:conic-gradient(${bg})"></div></div>
+          <button class="go" id="spinWheel" ${left>0?'disabled':''}>${left>0?`Доступно через ${h}:${m}:${s}`:'Крутить бесплатно'}</button>
+          <div class="grid2" style="margin-top:10px;text-align:left">
+            ${WHEEL.map(w => `<div class="drop-item"><b>${w.l}</b><small style="margin-left:auto;color:var(--mut)">${w.p}%</small></div>`).join('')}
+          </div>
+          ${banner ? `<div class="banner">${esc(banner)}</div>` : ''}
+        </div>`;
+    }
+
+    // Функция от себя: Ежедневный Мороз-бонус + комбо-множитель XP для Battle Pass
+    function frostView() {
+      return `
+        <div class="card">
+          <b>🎁 Мороз-бонус (функция от себя)</b>
+          <small style="color:var(--mut);display:block;margin-top:4px">Забирай ежедневный снежный пак и обменивай XP на mCoin для быстрой прокачки Battle Pass.</small>
+          <button class="go" id="claimFrost" ${state.dailyClaimed?'disabled':''}>${state.dailyClaimed?'Сегодня уже получено':'Забрать +1 000 mCoin, +30 💎 и +150 XP'}</button>
+          <button class="go" style="background:linear-gradient(180deg,#fbbf24,#d97706);color:#140d00" id="boostXp">Конвертировать 500 mCoin → +120 XP</button>
+          ${banner ? `<div class="banner">${esc(banner)}</div>` : ''}
+        </div>`;
+    }
+
+    function profView() {
+      return `
+        <div class="card">
+          <b>👤 ${esc(state.prof.name)}</b>
+          <small style="color:var(--mut);display:block">ID: ${state.prof.id} • VIP Pass: ${state.vip?'Да (15⭐)':'Нет'}</small>
+          <div class="row" style="margin-top:10px">
+            <div class="pill">Игр: ${state.prof.games}</div>
+            <div class="pill">Наград BP: ${state.claimedFree.length + state.claimedPrem.length}</div>
+          </div>
+        </div>
+        <div class="card">
+          <b>История активности</b>
+          ${state.hist.length ? state.hist.map(h => `<div class="hist"><span>${esc(h.txt)}</span><small style="color:var(--mut)">${h.t}</small></div>`).join('') : '<small style="color:var(--mut)">Пока пусто</small>'}
+        </div>`;
+    }
+
+    function render() {
+      renderHdr(); renderDock();
+      const map = { bp:bpView, cases:casesView, pick:pickView, mines:minesView, crash:crashView, wheel:wheelView, frost:frostView, prof:profView };
+      document.getElementById('view').innerHTML = (map[tab] || bpView)();
+      if (tab === 'cases') buildCaseTrack();
+      if (tab === 'pick') {
+        const c = document.getElementById('pickCv')?.getContext('2d');
+        if (c) { c.fillStyle='#091526'; c.fillRect(0,0,600,220); c.fillStyle='#5cc8ff'; c.font='bold 24px system-ui'; c.fillText('⛏ Шахта готова к удару', 165, 118); }
+      }
+      if (tab === 'crash') {
+        const c = document.getElementById('crashCv')?.getContext('2d');
+        if (c) { c.fillStyle='#080f1d'; c.fillRect(0,0,600,220); c.fillStyle='#93c5fd'; c.font='bold 22px system-ui'; c.fillText('🚀 Автовывод: ' + crashAuto.toFixed(1) + '×', 195, 116); }
+      }
+    }
+
+    document.addEventListener('click', e => {
+      const t = e.target.closest('button'); if (!t || t.disabled) return;
+      banner = '';
+      if (t.dataset.tab) { tab = t.dataset.tab; return render(); }
+      if (t.id === 'buyVip') { buyVip(); return; }
+      if (t.id === 'addXp') { state.xp += 100; save(); return render(); }
+      if (t.dataset.bp) {
+        const kind = t.dataset.bp, id = t.dataset.id, lvl = +t.dataset.lvl;
+        const row = BP_LEVELS.find(r => r.lvl === lvl); if (!row) return;
+        const reward = kind === 'prem' ? row.prem : row.free;
+        if (kind === 'prem') state.claimedPrem.push(id); else state.claimedFree.push(id);
+        grantReward(reward);
+        addHist(`BP ур.${lvl}: ${reward.title}`);
+        sendBot({ action:'bp_claim', track:kind, level:lvl, reward });
+        banner = `Получено: ${reward.title}`; save(); return render();
+      }
+      if (t.dataset.case) { curCase = t.dataset.case; return render(); }
+      if (t.id === 'spinCase') {
+        const c = CASES[curCase];
+        if (c.priceC && state.c < c.priceC) { banner = 'Не хватает mCoin'; return render(); }
+        if (c.priceG && state.g < c.priceG) { banner = 'Не хватает MPOINT'; return render(); }
+        state.c -= c.priceC; state.g -= c.priceG; caseBusy = true; render();
+        const total = c.items.reduce((s,x)=>s+x.p,0); let r = Math.random()*total, win = c.items[c.items.length-1];
+        for (const x of c.items) { r -= x.p; if (r <= 0) { win = x; break; } }
+        const tr = document.getElementById('caseTrack');
+        const dist = -(18 * 110);
+        tr.style.transition = 'transform 2.6s cubic-bezier(.12,.82,.14,1)';
+        tr.style.transform = `translate3d(${dist}px,0,0)`;
+        setTimeout(() => {
+          grantReward(win); state.xp += 35; state.prof.games++;
+          addHist(`Кейс ${c.title}: ${win.n}`);
+          sendBot({ action:'case_open', case_key:curCase, reward:win });
+          banner = `Выпало: ${win.e} ${win.n} (${win.p}%)`;
+          caseBusy = false; save(); render();
+        }, 2650);
+        return;
+      }
+      if (t.id === 'hitPick') {
+        bet = Math.max(10, +document.getElementById('betInp').value || bet);
+        if (state.c < bet) { banner = 'Не хватает mCoin'; return render(); }
+        state.c -= bet;
+        const mult = +(0.6 + Math.random()*2.4).toFixed(2);
+        const pay = Math.floor(bet * mult);
+        state.c += pay; state.xp += 25; state.prof.games++;
+        pickDepth += 10 + Math.floor(Math.random()*20); pickMult = mult;
+        addHist(`Кирка: ${mult}× (+${pay} m¢)`);
+        banner = `Удар на ${mult}×! Выплата: ${pay} mCoin`; save(); return render();
+      }
+      if (t.dataset.mcount) { minesCount = +t.dataset.mcount; minesActive = false; return render(); }
+      if (t.id === 'startMines') {
+        bet = Math.max(10, +document.getElementById('betInp').value || bet);
+        if (state.c < bet) { banner = 'Не хватает mCoin'; return render(); }
+        state.c -= bet; minesActive = true; minesSafe = []; minesMult = 1;
+        const set = new Set(); while (set.size < minesCount) set.add(Math.floor(Math.random()*25));
+        minesField = [...set]; state.prof.games++; save(); return render();
+      }
+      if (t.dataset.cell) {
+        const idx = +t.dataset.cell;
+        if (minesField.includes(idx)) { minesActive = false; addHist(`Мины: взрыв (-${bet} m¢)`); banner = '💥 Мина! Раунд окончен'; }
+        else { minesSafe.push(idx); minesMult = +(1 + minesSafe.length * (0.22 + minesCount*0.05)).toFixed(2); }
+        save(); return render();
+      }
+      if (t.id === 'cashMines') {
+        const pay = Math.floor(bet * minesMult); state.c += pay; minesActive = false; state.xp += 30;
+        addHist(`Мины: забрано +${pay} m¢`); banner = `Забрано ${pay} mCoin (${minesMult}×)`; save(); return render();
+      }
+      if (t.dataset.auto) { crashAuto = +t.dataset.auto; return render(); }
+      if (t.id === 'runCrash') {
+        bet = Math.max(10, +document.getElementById('betInp').value || bet);
+        if (state.c < bet) { banner = 'Не хватает mCoin'; return render(); }
+        state.c -= bet; crashRun = true; render();
+        const pt = +(0.8 + Math.random()*5.2).toFixed(2);
+        setTimeout(() => {
+          crashRun = false; crashPoint = pt; state.prof.games++;
+          if (pt >= crashAuto) {
+            const pay = Math.floor(bet * crashAuto); state.c += pay; state.xp += 30;
+            addHist(`Краш: ${crashAuto}× (+${pay} m¢)`); banner = `🚀 Долетели до ${pt}×! Выплата ${pay} mCoin`;
+          } else {
+            addHist(`Краш: упал на ${pt}×`); banner = `💥 Ракета упала на ${pt}×`;
+          }
+          save(); render();
+        }, 1200);
+        return;
+      }
+      if (t.id === 'spinWheel') {
+        state.wheelTs = Date.now();
+        const w = document.getElementById('wheel');
+        const idx = Math.floor(Math.random()*WHEEL.length);
+        const prize = WHEEL[idx];
+        if (w) { w.style.transition = 'transform 2.4s cubic-bezier(.12,.8,.15,1)'; w.style.transform = `rotate(${1440 + idx*60}deg)`; }
+        setTimeout(() => {
+          grantReward(prize); addHist(`Колесо 24ч: ${prize.l}`);
+          banner = `Выпало на колесе: ${prize.l}`; save(); render();
+        }, 2450);
+        return;
+      }
+      if (t.id === 'claimFrost') {
+        state.dailyClaimed = true; state.c += 1000; state.g += 30; state.xp += 150;
+        addHist('Мороз-бонус: +1000 m¢, +30 💎, +150 XP');
+        banner = 'Мороз-бонус получен!'; save(); return render();
+      }
+      if (t.id === 'boostXp') {
+        if (state.c < 500) { banner = 'Нужно 500 mCoin'; return render(); }
+        state.c -= 500; state.xp += 120; addHist('Буст BP: -500 m¢ → +120 XP');
+        banner = '+120 XP добавлено в Battle Pass'; save(); return render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
